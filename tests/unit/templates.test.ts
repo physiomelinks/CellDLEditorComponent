@@ -141,6 +141,27 @@ describe('a reaction template\'s ports', () => {
     })
 })
 
+describe('a source\'s bonds', () => {
+    test('join a chemostat to every reaction it feeds', async () => {
+        const diagram = await emptyDiagram()
+        const chemostat = await place('chemical/chemostat', 0)
+        for (const x of [100, 200, 300]) {
+            expect(PathMaker.validStartObject(chemostat, () => {})).not.toBeNull()
+            const reaction = await place('chemical/reaction-node', x)
+            addBond(chemostat, reaction)
+            addBond(reaction, await place('chemical/species', x + 50))
+        }
+        notifyChanges()
+        expect(chemostat.numConnections).toBe(3)
+        await writeRdf(diagram, 'shared-chemostat')
+    })
+
+    test('are one for a flow source', async () => {
+        await emptyDiagram()
+        expect((await place('chemical/flux-source', 0)).maxConnections).toBe(1)
+    })
+})
+
 describe('a One storage node', () => {
     test('has a palette tile whose templates are the inductive nodes', async () => {
         const entry = paletteEntries('all').find(e => e.baseTemplateId.endsWith('/OneStorageNode'))!

@@ -210,7 +210,7 @@ export const BONDGRAPH_COMPONENT_DEFINITIONS: BGComponentDefinition[] = [
         id: 'PotentialSource',
         type: 'https://bg-rdf.org/ontologies/bondgraph-framework#PotentialSource',
         name: 'Potential source',
-        numPorts: 1,
+        numPorts: Infinity,     // it sets the one potential of all its bonds, as a zero node with a fixed potential
         symbol: 'S',
         style: POTENTIAL_STYLE,
     },
