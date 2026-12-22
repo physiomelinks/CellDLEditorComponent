@@ -698,9 +698,6 @@ export class BondgraphPlugin implements PluginInterface {
                 const baseComponent = this.#baseComponents.get(rdfType)
                 if (baseComponent && !pluginData) {
                     pluginData = { baseComponent } as PluginData
-                    if (baseComponent.junctionType) {
-                        pluginData.junctionType = baseComponent.junctionType
-                    }
                 }
                 if (this.#elementTemplates.has(rdfType)) {
                     const elementTemplate = this.#elementTemplates.get(rdfType)!
@@ -719,6 +716,7 @@ export class BondgraphPlugin implements PluginInterface {
             }
         }
         if (pluginData) {
+            pluginData.junctionType = pluginData.baseComponent.junctionType
             pluginData.managed = true
             return pluginData
 

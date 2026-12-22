@@ -16,6 +16,7 @@ import { PathMaker } from '#editor/connections/pathmaker'
 import type { CellDLDiagram } from '#editor/diagram'
 import { notifyChanges } from '#editor/editor'
 import { addBond, bondgraphPlugin } from '#editor/editor/placing'
+import { componentLibraryPlugin } from '#root/plugins'
 import { listElements, setElements } from '#root/plugins/bondgraph/elements'
 import { paletteEntries, placeEntry } from '#root/plugins/bondgraph/palette'
 
@@ -154,6 +155,18 @@ describe('a source\'s bonds', () => {
         notifyChanges()
         expect(chemostat.numConnections).toBe(3)
         await writeRdf(diagram, 'shared-chemostat')
+    })
+
+    test('can be drawn from a chemostat to a reaction node of an opened diagram', async () => {
+        const diagram = await openFixture('chemostat-reactions.celldl')
+        const objects = listElements(diagram).map(e => [e.template, diagram.objectById(e.id)!] as const)
+        const ofType = (type: string) => objects.filter(([t]) => t === `${BGF}${type}`).map(([, object]) => object)
+        const [chemostat] = ofType('ChemicalPotential')
+        const unbonded = ofType('ChemicalReactionNode').filter(r => r.connections.length === 1)
+        expect(unbonded).toHaveLength(2)
+        for (const reaction of unbonded) {
+            expect(componentLibraryPlugin.checkConnectionValid(chemostat!, reaction)?.alert).toBeUndefined()
+        }
     })
 
     test('are one for a flow source', async () => {
