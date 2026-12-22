@@ -16,6 +16,7 @@ import { PathMaker } from '#editor/connections/pathmaker'
 import type { CellDLDiagram } from '#editor/diagram'
 import { notifyChanges } from '#editor/editor'
 import { addBond, bondgraphPlugin } from '#editor/editor/placing'
+import { componentLibraryPlugin } from '#root/plugins'
 import { listElements, setElements } from '#root/plugins/bondgraph/elements'
 import { paletteEntries, placeEntry } from '#root/plugins/bondgraph/palette'
 
@@ -138,6 +139,39 @@ describe('a reaction template\'s ports', () => {
         const said: string[] = []
         expect(PathMaker.validStartObject(reaction, msg => said.push(msg))).toBeNull()
         expect(said).toEqual(['Component has maximum number of connections'])
+    })
+})
+
+describe('a source\'s bonds', () => {
+    test('join a chemostat to every reaction it feeds', async () => {
+        const diagram = await emptyDiagram()
+        const chemostat = await place('chemical/chemostat', 0)
+        for (const x of [100, 200, 300]) {
+            expect(PathMaker.validStartObject(chemostat, () => {})).not.toBeNull()
+            const reaction = await place('chemical/reaction-node', x)
+            addBond(chemostat, reaction)
+            addBond(reaction, await place('chemical/species', x + 50))
+        }
+        notifyChanges()
+        expect(chemostat.numConnections).toBe(3)
+        await writeRdf(diagram, 'shared-chemostat')
+    })
+
+    test('can be drawn from a chemostat to a reaction node of an opened diagram', async () => {
+        const diagram = await openFixture('chemostat-reactions.celldl')
+        const objects = listElements(diagram).map(e => [e.template, diagram.objectById(e.id)!] as const)
+        const ofType = (type: string) => objects.filter(([t]) => t === `${BGF}${type}`).map(([, object]) => object)
+        const [chemostat] = ofType('ChemicalPotential')
+        const unbonded = ofType('ChemicalReactionNode').filter(r => r.connections.length === 1)
+        expect(unbonded).toHaveLength(2)
+        for (const reaction of unbonded) {
+            expect(componentLibraryPlugin.checkConnectionValid(chemostat!, reaction)?.alert).toBeUndefined()
+        }
+    })
+
+    test('are one for a flow source', async () => {
+        await emptyDiagram()
+        expect((await place('chemical/flux-source', 0)).maxConnections).toBe(1)
     })
 })
 
